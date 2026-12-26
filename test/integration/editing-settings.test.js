@@ -1,11 +1,12 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("node:path");
 
 describe("toml editing settings", () => {
   let editor;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
-    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, ".."));
+    const pack = await lumine.packages.activatePackage(path.resolve(__dirname, "../.."));
     await pack.resourceLoadPromise;
     editor = await lumine.workspace.open();
     editor.setGrammar(lumine.grammars.grammarForScopeName("source.toml"));
@@ -17,7 +18,7 @@ describe("toml editing settings", () => {
 
   async function setText(text) {
     editor.setText(text);
-    expect(await editor.whenGrammarSettled()).toBe(true);
+    assert.equal(await editor.whenGrammarSettled(), true);
   }
 
   it("selects a complete hyphenated bare key", async () => {
@@ -26,7 +27,7 @@ describe("toml editing settings", () => {
       editor.getBuffer().positionForCharacterIndex(editor.getText().indexOf("host") + 1),
     );
     editor.selectWordsContainingCursors();
-    expect(editor.getSelectedText()).toBe("server-host");
+    assert.equal(editor.getSelectedText(), "server-host");
   });
 
   it("pairs supported syntax without inventing unsupported quotes or containers", async () => {
@@ -44,9 +45,7 @@ describe("toml editing settings", () => {
       editor.setCursorBufferPosition([editor.getLastBufferRow(), Infinity]);
       await editor.insertText(typed);
       await editor.whenGrammarSettled();
-      expect(editor.getText())
-        .withContext(typed)
-        .toBe("value = " + expected);
+      assert.equal(editor.getText(), "value = " + expected, typed);
     }
   });
 
@@ -55,10 +54,10 @@ describe("toml editing settings", () => {
     await setText("value = {}");
     editor.setCursorBufferPosition([0, 9]);
     await editor.insertNewline();
-    expect(editor.getLineCount()).toBe(2);
+    assert.equal(editor.getLineCount(), 2);
     await setText("value = []");
     editor.setCursorBufferPosition([0, 9]);
     await editor.insertNewline();
-    expect(editor.getLineCount()).toBe(3);
+    assert.equal(editor.getLineCount(), 3);
   });
 });

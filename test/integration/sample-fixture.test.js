@@ -1,8 +1,10 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 const { Point } = require("lumine");
 
-const highlightsPath = path.join(__dirname, "..", "grammars", "toml-highlights.scm");
+const highlightsPath = path.join(__dirname, "../..", "grammars", "toml-highlights.scm");
 
 // The fixture beside this file is a plain sample of the language — the file to
 // open when you want to look at the highlighting rather than assert on it. This
@@ -19,21 +21,24 @@ describe("TOML sample fixtures", () => {
   afterEach(() => editor?.destroy());
 
   it("parses sample.toml without error", async () => {
-    editor = await lumine.workspace.open(path.join(__dirname, "fixtures", "sample.toml"));
+    editor = await lumine.workspace.open(
+      path.join(__dirname, "../../spec/fixtures", "sample.toml"),
+    );
     const languageMode = editor.getBuffer().getLanguageMode();
     await languageMode.ready;
 
-    expect(editor.getGrammar().scopeName).toBe("source.toml");
-    expect(editor.languageMode.tree.rootNode.hasError).toBe(false);
+    assert.equal(editor.getGrammar().scopeName, "source.toml");
+    assert.equal(editor.languageMode.tree.rootNode.hasError, false);
   });
 
   it("keeps unbounded collection captures leaf-rooted and viewport-local", async () => {
     const querySource = fs.readFileSync(highlightsPath, "utf8");
-    expect(querySource).not.toMatch(
+    assert.doesNotMatch(
+      querySource,
       /\((?:array|table|inline_table|table_array_element)\s+(?:"|\n\s*")/,
     );
     for (const type of ["array", "table", "inline_table", "table_array_element"]) {
-      expect(querySource).toContain(`(#is? test.childOfType ${type})`);
+      assert.ok(querySource.includes(`(#is? test.childOfType ${type})`));
     }
 
     const lines = ["values = ["];
@@ -51,13 +56,14 @@ describe("TOML sample fixtures", () => {
       endPosition: new Point(3006, 0),
     });
 
-    expect(
+    assert.equal(
       captures.some(
         ({ name, node }) =>
           name === "punctuation.separator.array.comma.toml" && node.startPosition.row === 3000,
       ),
-    ).toBe(true);
-    expect(captures.length).toBeLessThanOrEqual(100);
+      true,
+    );
+    assert.ok(captures.length <= 100);
   });
 
   it("preserves section, key, string, and collection scopes", async () => {
@@ -72,32 +78,36 @@ inline = {left = 1, right = 2}
       const line = editor.lineTextForBufferRow(row);
       let column = -1;
       for (let index = 0; index <= occurrence; index++) column = line.indexOf(text, column + 1);
-      expect(column).not.toBe(-1);
+      assert.notEqual(column, -1);
       return editor.scopeDescriptorForBufferPosition([row, column]).getScopesArray();
     };
 
-    expect(scopesAt(0, "owner")).toContain("variable.other.key.toml");
-    expect(scopesAt(0, "home")).toContain("variable.other.key.toml");
-    expect(scopesAt(0, "address")).toContain("variable.other.key.toml");
-    expect(scopesAt(0, '"', 0)).toContain("punctuation.definition.string.begin.toml");
-    expect(scopesAt(0, '"', 0)).not.toContain("punctuation.definition.string.end.toml");
-    expect(scopesAt(0, '"', 1)).toContain("punctuation.definition.string.end.toml");
-    expect(scopesAt(0, '"', 1)).not.toContain("punctuation.definition.string.begin.toml");
-    expect(scopesAt(1, "[")).toContain("punctuation.definition.array.begin.bracket.square.toml");
-    expect(scopesAt(1, ",")).toContain("punctuation.separator.array.comma.toml");
-    expect(scopesAt(1, "]")).toContain("punctuation.definition.array.end.bracket.square.toml");
-    expect(scopesAt(2, "{")).toContain(
-      "punctuation.definition.inline-table.begin.bracket.curly.toml",
+    assert.ok(scopesAt(0, "owner").includes("variable.other.key.toml"));
+    assert.ok(scopesAt(0, "home").includes("variable.other.key.toml"));
+    assert.ok(scopesAt(0, "address").includes("variable.other.key.toml"));
+    assert.ok(scopesAt(0, '"', 0).includes("punctuation.definition.string.begin.toml"));
+    assert.ok(!scopesAt(0, '"', 0).includes("punctuation.definition.string.end.toml"));
+    assert.ok(scopesAt(0, '"', 1).includes("punctuation.definition.string.end.toml"));
+    assert.ok(!scopesAt(0, '"', 1).includes("punctuation.definition.string.begin.toml"));
+    assert.ok(scopesAt(1, "[").includes("punctuation.definition.array.begin.bracket.square.toml"));
+    assert.ok(scopesAt(1, ",").includes("punctuation.separator.array.comma.toml"));
+    assert.ok(scopesAt(1, "]").includes("punctuation.definition.array.end.bracket.square.toml"));
+    assert.ok(
+      scopesAt(2, "{").includes("punctuation.definition.inline-table.begin.bracket.curly.toml"),
     );
-    expect(scopesAt(2, ",")).toContain("punctuation.separator.inline-table.comma.toml");
-    expect(scopesAt(2, "}")).toContain(
-      "punctuation.definition.inline-table.end.bracket.curly.toml",
+    assert.ok(scopesAt(2, ",").includes("punctuation.separator.inline-table.comma.toml"));
+    assert.ok(
+      scopesAt(2, "}").includes("punctuation.definition.inline-table.end.bracket.curly.toml"),
     );
-    expect(scopesAt(3, "[[")).toContain(
-      "punctuation.definition.table-array-element.begin.bracket.square.toml",
+    assert.ok(
+      scopesAt(3, "[[").includes(
+        "punctuation.definition.table-array-element.begin.bracket.square.toml",
+      ),
     );
-    expect(scopesAt(3, "]]")).toContain(
-      "punctuation.definition.table-array-element.end.bracket.square.toml",
+    assert.ok(
+      scopesAt(3, "]]").includes(
+        "punctuation.definition.table-array-element.end.bracket.square.toml",
+      ),
     );
   });
 
@@ -120,7 +130,7 @@ inline = {left = 1, right = 2}
       endPosition: new Point(406, 0),
     });
 
-    expect(fullCaptures.length).toBeLessThanOrEqual(21000);
-    expect(tileCaptures.length).toBeLessThanOrEqual(130);
+    assert.ok(fullCaptures.length <= 21000);
+    assert.ok(tileCaptures.length <= 130);
   });
 });
